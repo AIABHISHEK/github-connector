@@ -173,4 +173,4 @@ Request body:
 
 - Session data is stored in memory, which is acceptable for a local demo but not for production scaling.
 - The connector acts on behalf of the authenticated GitHub user.
-- Pull request creation and persistent storage are intentionally out of scope for this version.
+
