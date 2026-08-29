@@ -102,6 +102,20 @@ class GitHubClient:
         )
         return self._normalize_issue(payload)
 
+    async def get_commit(
+        self,
+        access_token: str,
+        owner: str,
+        repo: str,
+        ref: str,
+    ) -> dict[str, Any]:
+        payload = await self._request(
+            "GET",
+            f"/repos/{owner}/{repo}/commits/{ref}",
+            access_token,
+        )
+        return self._normalize_commit(payload)
+
     async def _request(
         self,
         method: str,
@@ -157,5 +171,44 @@ class GitHubClient:
             "created_at": issue["created_at"],
             "updated_at": issue["updated_at"],
             "user_login": issue["user"]["login"],
+        }
+
+    @staticmethod
+    def _normalize_commit(commit: dict[str, Any]) -> dict[str, Any]:
+        commit_info = commit.get("commit") or {}
+        author_info = commit_info.get("author") or {}
+        github_author = commit.get("author") or {}
+        stats = commit.get("stats") or {}
+
+        return {
+            "sha": commit["sha"],
+            "html_url": commit.get("html_url"),
+            "message": commit_info.get("message"),
+            "author_name": author_info.get("name"),
+            "author_email": author_info.get("email"),
+            "author_date": author_info.get("date"),
+            "author_login": github_author.get("login") if isinstance(github_author, dict) else None,
+            "author": {
+                "name": author_info.get("name"),
+                "email": author_info.get("email"),
+                "date": author_info.get("date"),
+                "login": github_author.get("login") if isinstance(github_author, dict) else None,
+            },
+            "stats": {
+                "total": stats.get("total", 0),
+                "additions": stats.get("additions", 0),
+                "deletions": stats.get("deletions", 0),
+            } if isinstance(stats, dict) else stats,
+            "files": [
+                {
+                    "filename": f.get("filename"),
+                    "status": f.get("status"),
+                    "additions": f.get("additions"),
+                    "deletions": f.get("deletions"),
+                    "changes": f.get("changes"),
+                    "patch": f.get("patch"),
+                }
+                for f in commit.get("files", [])
+            ] if isinstance(commit.get("files"), list) else [],
         }
 
